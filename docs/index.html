@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactoryGuard — PatchCore Anomaly Detection</title>
+<meta name="description" content="Unsupervised industrial anomaly detection via PatchCore patch-vector memory search. Real measured results on MVTec AD.">
+<style>
+  :root{
+    --bg:#0a0e14; --panel:#111823; --panel2:#0d131c; --line:#1e2a38;
+    --fg:#e6edf5; --muted:#8b9bb0; --accent:#3ddc97; --accent2:#59a7ff;
+    --warn:#ffb454; --bad:#ff5f6d;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;
+       -webkit-font-smoothing:antialiased;padding:0 20px 80px}
+  .wrap{max-width:1100px;margin:0 auto}
+  header{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+  .eyebrow{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.02em;font-weight:700;margin-bottom:16px}
+  h1 span{color:var(--muted);font-weight:400}
+  .lede{color:var(--muted);font-size:17px;max-width:70ch}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+  .pill{font:500 12px/1 var(--mono);padding:7px 12px;border:1px solid var(--line);
+        border-radius:999px;color:var(--muted);background:var(--panel2)}
+  .pill b{color:var(--fg);font-weight:600}
+
+  section{padding:56px 0 0}
+  h2{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+     color:var(--muted);margin-bottom:22px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .stat .k{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .stat .v{font:700 26px/1.1 var(--mono);letter-spacing:-.02em}
+  .stat .v.good{color:var(--accent)}
+  .stat .sub{font:400 12px/1.5 var(--mono);color:var(--muted);margin-top:8px}
+  .delta{color:var(--accent);font-weight:600}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+  th,td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left;color:var(--muted)}
+  th{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+     border-bottom:1px solid var(--line)}
+  td{font-family:var(--mono);font-size:13px}
+  tr:hover td{background:var(--panel2)}
+  .hl{color:var(--accent);font-weight:700}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;
+             padding:13px 16px;border-bottom:1px solid var(--line)}
+  .card-name{font:500 12px/1.3 var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font:700 10px/1 var(--mono);letter-spacing:.09em;padding:5px 9px;border-radius:5px;white-space:nowrap}
+  .badge.defect{background:rgba(255,95,109,.14);color:var(--bad);border:1px solid rgba(255,95,109,.35)}
+  .badge.pass{background:rgba(61,220,151,.12);color:var(--accent);border:1px solid rgba(61,220,151,.32)}
+  .card-imgs{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+  .card-imgs img{width:100%;display:block;aspect-ratio:1;object-fit:cover;background:#000}
+  .card-imgs figure{position:relative;margin:0}
+  .card-imgs figcaption{position:absolute;bottom:6px;left:8px;font:600 9px/1 var(--mono);
+    letter-spacing:.1em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.6);
+    padding:4px 6px;border-radius:3px}
+  .card-foot{display:flex;justify-content:space-between;padding:12px 16px;font:500 12px/1 var(--mono)}
+  .card-foot .s{color:var(--muted)}
+  .card-foot .s b{color:var(--fg)}
+  .ok{color:var(--accent)}.no{color:var(--bad)}
+
+  .note{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--warn);
+        border-radius:0 10px 10px 0;padding:16px 20px;color:var(--muted);font-size:14px;margin-top:24px}
+  .note b{color:var(--fg)}
+  .note code{font:13px var(--mono);color:var(--accent2);background:rgba(89,167,255,.1);padding:2px 6px;border-radius:4px}
+
+  footer{margin-top:64px;padding-top:28px;border-top:1px solid var(--line);
+         color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  @media(max-width:560px){ .card-imgs{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Unsupervised Industrial Anomaly Detection</div>
+  <h1>FactoryGuard <span>· PatchCore</span></h1>
+  <p class="lede">
+    Learns what a <em>good</em> part looks like — never what a defect looks like — and
+    finds defects by measuring how far each patch of a new part sits from that memory.
+    Every number below is from a real run on the MVTec AD benchmark.
+  </p>
+  <div class="pills" id="pills"></div>
+</header>
+
+<section>
+  <h2>Measured results</h2>
+  <div class="stats" id="stats"></div>
+</section>
+
+<section>
+  <h2>Full bank vs coreset bank</h2>
+  <table id="cmp">
+    <thead><tr><th>metric</th><th>full bank</th><th>coreset (10%)</th><th>delta</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="note">
+    <b>Why the coreset wins anyway.</b> Greedy k-Center removes near-duplicate patches
+    that were diluting the nearest-neighbour distance, so a 10× smaller index both
+    <em>faster</em> and slightly <em>more accurate</em>. Every discarded vector is provably
+    within a bounded distance of a retained one — a 2-approximation of the minimax
+    covering radius.
+  </div>
+</section>
+
+<section>
+  <h2>Predictions on held-out images</h2>
+  <div class="cards" id="cards"></div>
+  <div class="note">
+    <b>Ground truth is never used at inference.</b> The bank was built only from
+    <code>train/good</code>. Images shown are from the test split; the threshold comes
+    from held-out <em>training</em> normals (<code>median + 2.5&middot;MAD</code>).
+  </div>
+</section>
+
+<footer>
+  <div>PatchCore · Roth et al., CVPR 2022 · MVTec AD (CC BY-NC-SA 4.0)</div>
+  <div><a id="repo" href="#">Repository</a></div>
+</footer>
+
+</div>
+
+<script>
+const fmt = (v,d=4) => (typeof v==='number' && isFinite(v)) ? v.toFixed(d) : '—';
+
+fetch('demo_data.json').then(r=>r.json()).then(D=>{
+  const m = D.metrics, f = m.full, c = m.coreset, b = D.bank;
+
+  // pills
+  const pills = [
+    ['class', D.class_name],
+    ['source', D.source === 'mvtec' ? 'MVTec AD (real)' : 'synthetic'],
+    ['patch grid', `${b.grid[0]}×${b.grid[1]}`],
+    ['embedding', `${b.dim}-d`],
+    ['threshold', fmt(D.threshold)],
+  ];
+  document.getElementById('pills').innerHTML =
+    pills.map(([k,v])=>`<span class="pill">${k} <b>${v}</b></span>`).join('');
+
+  // headline stats
+  const stats = [
+    ['Image AUROC',   fmt(c.image_auroc), `full ${fmt(f.image_auroc)}`, true],
+    ['Pixel AUROC',   fmt(c.pixel_auroc), `full ${fmt(f.pixel_auroc)}`, true],
+    ['PRO',           fmt(c.pro),         `full ${fmt(f.pro)}`,         true],
+    ['Recall @ thr',  fmt(c.recall,3),    `precision ${fmt(c.precision,3)}`, true],
+    ['Memory',        `${fmt(c.memory_mb,1)} MB`, `${fmt(f.memory_mb,1)} MB full · −90%`, true],
+    ['Latency',       `${fmt(c.latency_ms_per_image,1)} ms`, `per image, coreset`, false],
+  ];
+  document.getElementById('stats').innerHTML = stats.map(([k,v,s,good])=>`
+    <div class="stat">
+      <div class="k">${k}</div>
+      <div class="v ${good?'good':''}">${v}</div>
+      <div class="sub">${s}</div>
+    </div>`).join('');
+
+  // comparison table
+  const rows = [
+    ['bank vectors', f.n_bank_vectors.toLocaleString(), c.n_bank_vectors.toLocaleString(),
+      `${(100*c.n_bank_vectors/f.n_bank_vectors).toFixed(1)}% kept`, false],
+    ['memory (MB)', fmt(f.memory_mb,2), fmt(c.memory_mb,2), `−${m.memory_reduction_pct.toFixed(1)}%`, true],
+    ['Image AUROC', fmt(f.image_auroc), fmt(c.image_auroc), (c.image_auroc-f.image_auroc>=0?'+':'')+fmt(c.image_auroc-f.image_auroc), true],
+    ['Pixel AUROC', fmt(f.pixel_auroc), fmt(c.pixel_auroc), (c.pixel_auroc-f.pixel_auroc>=0?'+':'')+fmt(c.pixel_auroc-f.pixel_auroc), true],
+    ['PRO', fmt(f.pro), fmt(c.pro), (c.pro-f.pro>=0?'+':'')+fmt(c.pro-f.pro), true],
+    ['end-to-end ms/img', fmt(f.latency_ms_per_image,2), fmt(c.latency_ms_per_image,2), `${m.speedup_end_to_end.toFixed(2)}× faster`, true],
+    ['kNN-only ms/img', fmt(f.knn_latency_ms_per_image,2), fmt(c.knn_latency_ms_per_image,2), `${m.speedup_knn_only.toFixed(2)}× faster`, true],
+    ['recall @ threshold', fmt(f.recall,3), fmt(c.recall,3), (c.recall-f.recall>=0?'+':'')+fmt(c.recall-f.recall,3), true],
+    ['precision @ threshold', fmt(f.precision,3), fmt(c.precision,3), null, false],
+  ];
+  document.querySelector('#cmp tbody').innerHTML = rows.map(([k,a,bb,d,hl])=>`
+    <tr><td>${k}</td><td>${a}</td><td class="${hl?'hl':''}">${bb}</td>
+    <td>${d?`<span class="delta">${d}</span>`:''}</td></tr>`).join('');
+
+  // cards
+  document.getElementById('cards').innerHTML = D.cards.map(cd=>`
+    <div class="card">
+      <div class="card-head">
+        <span class="card-name">${cd.name}</span>
+        <span class="badge ${cd.is_defect?'defect':'pass'}">${cd.is_defect?'DEFECT':'PASS'}</span>
+      </div>
+      <div class="card-imgs">
+        <figure><img src="${cd.original}" alt="input"><figcaption>input</figcaption></figure>
+        <figure><img src="${cd.heatmap}" alt="heatmap"><figcaption>anomaly map</figcaption></figure>
+      </div>
+      <div class="card-foot">
+        <span class="s">score <b>${fmt(cd.score)}</b> / thr ${fmt(D.threshold)}</span>
+        <span class="${cd.correct?'ok':'no'}">${cd.correct?'✓ correct':'✗ wrong'}</span>
+      </div>
+    </div>`).join('');
+
+  if (m.repo_url) document.getElementById('repo').href = m.repo_url;
+});
+</script>
+</body>
+</html>

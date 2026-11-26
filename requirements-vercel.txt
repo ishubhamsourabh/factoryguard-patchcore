@@ -1,0 +1,19 @@
+# Vercel serverless build — CPU-only, minimal footprint.
+#
+# PyTorch's CUDA wheels are gigabytes and Vercel's function bundle limit is
+# 250 MB unzipped, so this file pins the CPU build explicitly.
+#
+# Note: even the CPU torch wheel is large (~200 MB). If the bundle exceeds the
+# limit, the honest options are (a) export the backbone to ONNX and serve with
+# onnxruntime (~40 MB), or (b) deploy the API on a container host (Render,
+# Railway, Fly.io) and use Vercel only for a static demo page.
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+torchvision==0.20.1+cpu
+
+numpy>=1.24,<3
+opencv-python-headless>=4.8
+Pillow>=10.0
+fastapi>=0.110
+python-multipart>=0.0.9

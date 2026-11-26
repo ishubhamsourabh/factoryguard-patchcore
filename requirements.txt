@@ -1,0 +1,29 @@
+# FactoryGuard PatchCore — dependencies
+#
+# Install:
+#   python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+#   pip install -r requirements.txt
+#
+# For GPU (recommended; auto-detected by the code — same code path, no flags):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+# The plain `torch` below resolves to the CPU build on PyPI.
+
+# ---- required: the pipeline will not run without these ----
+numpy>=1.24,<3
+torch>=2.1
+torchvision>=0.16
+opencv-python-headless>=4.8
+Pillow>=10.0
+
+# ---- required for the FastAPI service and the Streamlit inspector ----
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+streamlit>=1.31
+
+# ---- optional ----
+# tqdm only affects progress bars; the code degrades gracefully without it.
+tqdm>=4.66
+# scikit-learn is used ONLY by tests/smoke_test.py as an independent cross-check
+# of the hand-written AUROC. The library itself has no sklearn dependency.
+scikit-learn>=1.3
