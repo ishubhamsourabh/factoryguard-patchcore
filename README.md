@@ -2,6 +2,9 @@
 
 **Unsupervised industrial anomaly detection via patch-vector memory search.**
 
+**[▶ Live demo](https://ishubhamsourabh.github.io/factoryguard-patchcore/)** — real
+predictions and heatmaps from an actual run on MVTec AD, no install needed.
+
 Point it at a production part. Train it on images of *good* parts only. It finds
 defects it has never been shown — and tells you *where* they are.
 
